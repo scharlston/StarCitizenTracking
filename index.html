@@ -1,0 +1,687 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Covalex Hauling Tracker</title>
+<style>
+:root{
+  --bg:#0a0e14;--bg2:#141a22;--bg3:#1a212b;--bd:#2a3340;
+  --tx:#e6edf3;--tx2:#8b96a3;--tx3:#5a6470;
+  --ac:#4a90e2;--ac-bg:rgba(74,144,226,0.15);
+  --ok:#3fb950;--ok-bg:rgba(63,185,80,0.15);
+  --dn:#f85149;--warn:#e3b341;
+}
+*{box-sizing:border-box;margin:0;padding:0;}
+body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--tx);min-height:100vh;}
+.nav{display:flex;background:var(--bg2);border-bottom:1px solid var(--bd);padding:0 16px;}
+.nb{padding:12px 20px;font-size:13px;font-weight:500;background:none;border:none;border-bottom:2px solid transparent;color:var(--tx2);cursor:pointer;}
+.nb.active{color:var(--ac);border-bottom-color:var(--ac);}
+.nb:hover:not(.active){color:var(--tx);}
+.pg{display:none;padding:16px;max-width:1100px;margin:0 auto;}
+.pg.active{display:block;}
+h1{font-size:17px;font-weight:600;margin-bottom:3px;}
+.sub{font-size:12px;color:var(--tx2);margin-bottom:14px;}
+/* RANK */
+.rtabs{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;background:var(--bg2);padding:4px;border-radius:8px;margin-bottom:16px;}
+.rtab{padding:8px 4px;font-size:11px;font-weight:500;text-align:center;border-radius:6px;cursor:pointer;border:none;background:transparent;color:var(--tx2);}
+.rtab.active{background:var(--ac-bg);color:var(--ac);}
+.rtab .sub2{display:block;font-size:10px;color:var(--tx3);margin-top:2px;}
+.rtab.active .sub2{color:var(--ac);opacity:.7;}
+.rtab:hover:not(.active){background:var(--bg3);color:var(--tx);}
+.pw{height:10px;background:var(--bg2);border-radius:5px;overflow:hidden;margin:6px 0 4px;}
+.pf{height:100%;background:linear-gradient(90deg,var(--ac),var(--ok));border-radius:5px;transition:width .3s;}
+.pf.done{background:var(--ok);}
+.ctrs{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px;}
+.ctr{background:var(--bg2);border-radius:8px;padding:12px;}
+.cl{font-size:11px;color:var(--tx2);margin-bottom:4px;}
+.cv{font-size:28px;font-weight:600;}
+.bg2{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px;}
+.bp{padding:10px;font-size:13px;font-weight:500;border-radius:6px;border:1px solid var(--ac);background:var(--ac-bg);color:var(--ac);cursor:pointer;width:100%;}
+.bp:hover{background:var(--ac);color:#fff;}
+.bpok{padding:10px;font-size:13px;font-weight:500;border-radius:6px;border:1px solid var(--ok);background:var(--ok-bg);color:var(--ok);cursor:pointer;width:100%;}
+.bpok:hover{background:var(--ok);color:#fff;}
+.ur{display:flex;gap:8px;margin-bottom:14px;}
+.bs{flex:1;padding:7px;font-size:11px;border-radius:6px;background:transparent;color:var(--tx2);border:1px solid var(--bd);cursor:pointer;}
+.bs:hover{background:var(--bg2);color:var(--tx);}
+.bs:disabled{opacity:.4;cursor:not-allowed;}
+.sc{background:var(--bg2);border-radius:8px;padding:12px;font-size:12px;}
+.sr{display:flex;justify-content:space-between;color:var(--tx2);padding:3px 0;}
+.sr strong{color:var(--tx);font-weight:500;}
+.hr{border-top:1px solid var(--bd);margin:6px 0;}
+.cbanner{background:var(--ok-bg);color:var(--ok);padding:10px;border-radius:8px;text-align:center;font-weight:500;margin-bottom:12px;border:1px solid var(--ok);}
+.cred{margin-top:12px;text-align:center;font-size:11px;color:var(--tx3);}
+.cred a{color:var(--ac);text-decoration:none;}
+/* CARGO */
+.cl2{display:grid;grid-template-columns:1fr 320px;gap:14px;align-items:start;}
+@media(max-width:800px){.cl2{grid-template-columns:1fr;}}
+.panel{background:var(--bg2);border-radius:10px;padding:14px;margin-bottom:12px;}
+.ptitle{font-size:13px;font-weight:500;margin-bottom:10px;}
+.slbl{font-size:11px;color:var(--tx2);margin-bottom:5px;font-weight:500;}
+/* SPINDLE */
+.spindle-outer{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+.side-block{background:var(--bg2);border-radius:10px;padding:10px;}
+.side-title{font-size:11px;font-weight:700;color:var(--tx2);margin-bottom:8px;text-align:center;letter-spacing:.8px;text-transform:uppercase;}
+.arm-section{margin-bottom:10px;}
+.arm-label{font-size:11px;font-weight:500;color:var(--tx2);margin-bottom:4px;}
+.arm-row{display:flex;gap:4px;}
+.container-card{flex:1;background:var(--bg3);border:1px solid var(--bd);border-radius:5px;padding:4px;min-width:0;transition:border-color .15s;}
+.container-card.drag-over{border-color:var(--ac);background:var(--ac-bg);}
+.container-card.full{border-color:var(--ok);}
+.cc-hdr{display:flex;justify-content:space-between;font-size:8px;margin-bottom:3px;}
+.cc-pos{color:var(--tx3);font-weight:600;}
+.cc-bar{height:2px;background:var(--bd);border-radius:1px;overflow:hidden;margin-bottom:3px;}
+.cc-bar-f{height:100%;border-radius:1px;transition:width .3s;}
+.cc-grid{display:flex;flex-direction:column;gap:2px;}
+.grid-slot{height:13px;border-radius:2px;border:1px dashed var(--bd);display:flex;align-items:center;padding:0 3px;font-size:7px;font-weight:600;color:#fff;cursor:pointer;transition:border-color .15s,background .15s;overflow:hidden;}
+.grid-slot.has-box{border-style:solid;border-color:rgba(255,255,255,0.2);}
+.grid-slot.drop-target{border-color:var(--ac);background:rgba(74,144,226,0.2);}
+.slot-label{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;pointer-events:none;width:100%;}
+/* TOOLTIP */
+.tt{position:fixed;background:#1a2233;border:1px solid var(--ac);border-radius:6px;padding:8px 11px;font-size:11px;pointer-events:none;z-index:999;display:none;max-width:220px;line-height:1.6;box-shadow:0 4px 20px rgba(0,0,0,.6);}
+.tt-row{color:var(--tx2);}
+.tt-row strong{color:var(--tx);}
+/* CAP */
+.cap-row{display:flex;justify-content:space-between;font-size:11px;color:var(--tx2);margin-bottom:4px;}
+.cap-bar{height:6px;background:var(--bg3);border-radius:3px;overflow:hidden;margin-bottom:12px;}
+.cap-fill{height:100%;background:var(--ac);transition:width .3s,background .3s;}
+/* INPUTS */
+.inp{width:100%;padding:7px 10px;background:var(--bg3);border:1px solid var(--bd);border-radius:6px;color:var(--tx);font-size:12px;margin-bottom:6px;}
+.inp:focus{outline:none;border-color:var(--ac);}
+.ddw{position:relative;margin-bottom:6px;}
+.dd{position:absolute;top:100%;left:0;right:0;background:#1e2736;border:1px solid var(--ac);border-radius:6px;max-height:140px;overflow-y:auto;z-index:300;display:none;}
+.ddo{padding:7px 10px;font-size:12px;cursor:pointer;}
+.ddo:hover{background:var(--ac-bg);color:var(--ac);}
+.boxg{display:grid;grid-template-columns:repeat(4,1fr);gap:3px;margin-bottom:6px;}
+.bxb{padding:5px 0;font-size:11px;font-weight:600;border-radius:4px;border:1px solid var(--bd);background:transparent;color:var(--tx2);cursor:pointer;text-align:center;}
+.bxb.sel{border-color:var(--ac);background:var(--ac-bg);color:var(--ac);}
+.qrow{display:flex;align-items:center;gap:8px;margin-bottom:6px;}
+.ql{font-size:12px;color:var(--tx2);flex:1;}
+.qc{display:flex;align-items:center;gap:5px;}
+.qbtn{width:24px;height:24px;border-radius:4px;border:1px solid var(--bd);background:var(--bg3);color:var(--tx);font-size:14px;cursor:pointer;display:flex;align-items:center;justify-content:center;}
+.qv{font-size:13px;font-weight:500;min-width:20px;text-align:center;}
+/* Delivery builder inside contract */
+.deliv-builder{background:var(--bg3);border-radius:6px;padding:8px;margin-bottom:8px;border:1px solid var(--bd);}
+.deliv-row{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:6px;}
+.pal{display:flex;flex-wrap:wrap;gap:4px;min-height:28px;padding:5px;background:var(--bg2);border-radius:5px;border:1px solid var(--bd);margin-top:5px;}
+.dbox{padding:3px 7px;border-radius:4px;font-size:11px;font-weight:700;color:#fff;cursor:grab;user-select:none;border:1px solid rgba(255,255,255,0.2);display:inline-flex;align-items:center;gap:3px;}
+.dbox:active{cursor:grabbing;}
+.dscu{font-size:9px;opacity:.75;font-weight:400;}
+/* Deliveries list inside pending contract */
+.pending-deliveries{margin-bottom:8px;}
+.pd-item{background:var(--bg2);border-radius:5px;padding:6px 8px;margin-bottom:4px;border-left:3px solid var(--ac);position:relative;}
+.pd-hdr{display:flex;justify-content:space-between;align-items:center;margin-bottom:3px;}
+.pd-dest{font-size:11px;font-weight:500;}
+.pd-del{background:none;border:none;color:var(--dn);cursor:pointer;font-size:13px;padding:0 2px;}
+.pd-boxes{display:flex;flex-wrap:wrap;gap:3px;}
+/* Contract list */
+.ci{background:var(--bg3);border-radius:6px;padding:8px 10px;margin-bottom:6px;}
+.ci-inner{border-left:3px solid #4a90e2;padding-left:8px;}
+.cih{display:flex;justify-content:space-between;align-items:center;margin-bottom:2px;}
+.cin{font-size:12px;font-weight:600;}
+.cid{background:none;border:none;color:var(--dn);cursor:pointer;font-size:14px;padding:0 2px;}
+.cdet{font-size:11px;color:var(--tx2);margin-bottom:4px;}
+.cdest-row{margin-bottom:4px;}
+.cdest-lbl{font-size:10px;color:var(--tx2);margin-bottom:2px;}
+.cboxes{display:flex;flex-wrap:wrap;gap:3px;}
+/* dest summary */
+.dcard{background:var(--bg3);border-radius:6px;padding:8px 10px;margin-bottom:6px;}
+.dname{font-size:12px;font-weight:500;margin-bottom:2px;}
+.dmats{font-size:11px;color:var(--tx2);}
+.ddeliv{width:100%;margin-top:6px;padding:6px;font-size:12px;font-weight:500;border-radius:5px;border:1px solid var(--ok);background:var(--ok-bg);color:var(--ok);cursor:pointer;}
+.ddeliv:hover{background:var(--ok);color:#fff;}
+.empty{font-size:12px;color:var(--tx3);text-align:center;padding:12px;font-style:italic;}
+.tag{display:inline-block;padding:2px 6px;border-radius:3px;font-size:10px;font-weight:600;}
+</style>
+</head>
+<body>
+<div class="nav">
+  <button class="nb active" id="nav-rank" onclick="showPage('rank')">&#128202; Rank Tracker</button>
+  <button class="nb" id="nav-cargo" onclick="showPage('cargo')">&#128230; Cargo Planner</button>
+</div>
+<div class="tt" id="tt"></div>
+
+<!-- RANK PAGE -->
+<div class="pg active" id="page-rank">
+  <h1>Covalex Hauling Rank Tracker</h1>
+  <div class="sub">Track missions toward each rank. Progress saves automatically.</div>
+  <div class="rtabs" id="rtabs"></div>
+  <div id="rcontent"></div>
+</div>
+
+<!-- CARGO PAGE -->
+<div class="pg" id="page-cargo">
+  <h1>Hull B Cargo Planner</h1>
+  <div class="sub">Build contracts with multiple destinations, drag boxes onto the spindle grid.</div>
+  <div style="margin-bottom:10px;">
+    <div class="cap-row"><span>Total capacity</span><span id="cap-txt">0 / 512 SCU</span></div>
+    <div class="cap-bar"><div class="cap-fill" id="cap-fill" style="width:0%"></div></div>
+  </div>
+  <div class="cl2">
+    <div>
+      <div class="spindle-outer" id="spindle-outer"></div>
+      <div class="panel" style="margin-top:10px;">
+        <div class="ptitle">Delivery Summary</div>
+        <div id="dest-summary"></div>
+      </div>
+    </div>
+    <div>
+      <!-- CONTRACT BUILDER -->
+      <div class="panel">
+        <div class="ptitle">Build Contract</div>
+
+        <!-- Step 1: Contract name / colour (auto) -->
+        <div class="slbl">Contract name (optional)</div>
+        <input class="inp" id="contract-name-inp" placeholder="e.g. ARC-L2 Lively Run">
+
+        <!-- Pending deliveries list -->
+        <div class="slbl" style="margin-top:4px;">Deliveries in this contract</div>
+        <div class="pending-deliveries" id="pending-deliveries">
+          <div class="empty" style="padding:8px;">No deliveries added yet.</div>
+        </div>
+
+        <!-- Add delivery section -->
+        <div class="deliv-builder" id="deliv-builder">
+          <div class="slbl">Destination</div>
+          <div class="ddw">
+            <input class="inp" id="dest-inp" placeholder="Search destination..." autocomplete="off" style="margin-bottom:0;" oninput="filterDD('dest')" onfocus="openDD('dest')" onblur="delayClose('dest')">
+            <div class="dd" id="dest-dd"></div>
+          </div>
+          <div class="slbl">Material</div>
+          <div class="ddw">
+            <input class="inp" id="mat-inp" placeholder="Search material..." autocomplete="off" style="margin-bottom:0;" oninput="filterDD('mat')" onfocus="openDD('mat')" onblur="delayClose('mat')">
+            <div class="dd" id="mat-dd"></div>
+          </div>
+          <div class="slbl">Box Size (SCU)</div>
+          <div class="boxg" id="boxg"></div>
+          <div class="qrow">
+            <span class="ql">Quantity</span>
+            <div class="qc">
+              <button class="qbtn" onclick="changeQty(-1)">&#8722;</button>
+              <span class="qv" id="qv">1</span>
+              <button class="qbtn" onclick="changeQty(1)">+</button>
+            </div>
+          </div>
+          <!-- Preview of boxes being built for this delivery -->
+          <div class="slbl">Boxes for this delivery</div>
+          <div class="pal" id="pal"></div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:6px;">
+            <button class="bp" onclick="addBoxesToDelivery()">+ Add boxes</button>
+            <button class="bpok" onclick="addDelivery()">&#10003; Add delivery</button>
+          </div>
+        </div>
+
+        <button class="bpok" style="margin-top:6px;" onclick="saveContract()">&#10003; Save Contract</button>
+      </div>
+
+      <!-- ACTIVE CONTRACTS -->
+      <div class="panel">
+        <div class="ptitle">Active Contracts</div>
+        <div id="clist"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+var DESTS=["Everus Harbor (Hurston orbit)","HUR-L1 Humboldt Mines","HUR-L2 Faithful Dream Station","HUR-L3 Thundering Express Station","HUR-L4 Classical Dream Station","HUR-L5 Weight of Dreams Station","Baijini Point (ArcCorp orbit)","ARC-L1 Wide Forest Station","ARC-L2 Lively Pathway Station","ARC-L3 Modern Icarus Station","ARC-L4 Faint Glen Station","ARC-L5 Yellow Core Station","Seraphim Station (Crusader orbit)","CRU-L1 Ambitious Dream Station","CRU-L2 The Ruin Station","CRU-L3 Stash House","CRU-L4 Superior Dream Station","CRU-L5 Beautiful Glen Station","Port Tressler (microTech orbit)","MIC-L1 Shallow Frontier Station","MIC-L2 Long Forest Station","MIC-L3 Endless Odyssey Station","MIC-L4 Red Crossroads Station","MIC-L5 Modern Icarus Station","Pyro Gateway Station","Checkmate Station (Pyro)","Ruin Station (Pyro)","Orbituary Station (Pyro)","Stog's Depot (Pyro)","Lorville (Hurston)","Area18 (ArcCorp)","Orison (Crusader)","New Babbage (microTech)","GrimHEX (Yela)","Levski (Delamar)"];
+var MATS=["Agricultural Supplies","Agricium","Aluminum","Astatite","Astatine","Beryllium","Bexalite","Borase","Carbon","Chlorine","CO2","Compound","Construction Materials","Copper","Corundum","Diamond","Diluthermex","Distilled Spirits","Dolivine","E'tam","Etamit","Fluorine","Foodstuffs","Gold","Hephaestanite","Hydrogen","Hydrogen Fuel","Ice","Inert Materials","Iron","Laranite","Maze","Medical Supplies","Methane","Neon","Nitrogen","Oxygen","Processed Gas","Quantainium","Quartz","Scrap","Silicon","Stims","Stileron","Superfoods","Taranite","Thorium","Titanium","Titanite","Tungsten","WiDoW","Waste"];
+var BSIZES=[1,2,4,8,16,24,32];
+var COLORS=["#4a90e2","#e8735a","#3fb950","#e3b341","#c792ea","#20b2aa","#f07178","#ffcb6b","#b48ead","#ff6b9d","#82aaff","#c3e88d"];
+var SIDES=[
+  {id:"left",name:"LEFT SIDE",arms:[{id:"LT",name:"Left Top"},{id:"LB",name:"Left Bottom"}]},
+  {id:"right",name:"RIGHT SIDE",arms:[{id:"RT",name:"Right Top"},{id:"RB",name:"Right Bottom"}]}
+];
+var POSS=["F","MF","MB","B"];
+var PNAMES={F:"Front",MF:"Mid-Front",MB:"Mid-Back",B:"Back"};
+var SPC=4; // slots per container
+var RKEY="covalex-rank-v4";
+var CKEY="covalex-cargo-v4";
+var RANKS=[{id:"junior",name:"Junior to Member",total:10},{id:"member",name:"Member to Exp",total:26},{id:"experienced",name:"Exp to Senior",total:26},{id:"senior",name:"Senior to Master",total:40}];
+var RS={active:"experienced",ranks:{}};
+RANKS.forEach(function(r){RS.ranks[r.id]={solo:0,shared:0,history:[]};});
+
+// Cargo state
+// contracts: [{id, name, color, deliveries:[{id,dest,mat,boxes:[{id,size}]}]}]
+// grid[armId][pos][slotIdx] = box obj or null
+// box obj: {boxId, size, color, dest, mat, contractId, delivId, startSlot, span}
+var CS={contracts:[],grid:{},colorIdx:0,
+  // pending builder state
+  pendingDeliveries:[], // [{dest,mat,boxes:[{id,size}],color}] built up before saving contract
+  curBoxes:[],          // boxes being built for current delivery
+  curDest:"",curMat:"",selSize:8,qty:1
+};
+function initGrid(){
+  SIDES.forEach(function(side){side.arms.forEach(function(arm){
+    CS.grid[arm.id]={};
+    POSS.forEach(function(pos){CS.grid[arm.id][pos]=[];for(var i=0;i<SPC;i++)CS.grid[arm.id][pos].push(null);});
+  });});
+}
+initGrid();
+
+function saveR(){try{localStorage.setItem(RKEY,JSON.stringify(RS));}catch(e){}}
+function saveC(){try{localStorage.setItem(CKEY,JSON.stringify({contracts:CS.contracts,grid:CS.grid,colorIdx:CS.colorIdx}));}catch(e){}}
+function loadAll(){
+  try{var r=localStorage.getItem(RKEY);if(r){var p=JSON.parse(r);RS=Object.assign(RS,p);RANKS.forEach(function(x){if(!RS.ranks[x.id])RS.ranks[x.id]={solo:0,shared:0,history:[]};});}}catch(e){}
+  try{
+    var c=localStorage.getItem(CKEY);if(c){var p=JSON.parse(c);
+      if(p.contracts)CS.contracts=p.contracts;
+      if(p.colorIdx)CS.colorIdx=p.colorIdx;
+      if(p.grid){SIDES.forEach(function(side){side.arms.forEach(function(arm){if(p.grid[arm.id]){POSS.forEach(function(pos){if(p.grid[arm.id][pos])CS.grid[arm.id][pos]=p.grid[arm.id][pos];});}});});}
+    }
+  }catch(e){}
+}
+
+function showPage(id){
+  document.querySelectorAll(".pg").forEach(function(p){p.classList.remove("active");});
+  document.querySelectorAll(".nb").forEach(function(b){b.classList.remove("active");});
+  document.getElementById("page-"+id).classList.add("active");
+  document.getElementById("nav-"+id).classList.add("active");
+  if(id==="cargo")renderCargo();
+}
+
+/* ---- RANK ---- */
+function logM(t){var r=RS.ranks[RS.active];r[t]=(r[t]||0)+1;r.history.push({type:t,ts:Date.now()});saveR();renderRank();}
+function undoL(){var r=RS.ranks[RS.active];if(!r.history.length)return;var l=r.history.pop();r[l.type]=Math.max(0,(r[l.type]||0)-1);saveR();renderRank();}
+function resetCur(){if(!confirm("Reset this rank?"))return;RS.ranks[RS.active]={solo:0,shared:0,history:[]};saveR();renderRank();}
+function resetAll(){if(!confirm("Reset ALL ranks?"))return;RANKS.forEach(function(r){RS.ranks[r.id]={solo:0,shared:0,history:[]};});saveR();renderRank();}
+function renderRank(){
+  var te=document.getElementById("rtabs");te.innerHTML="";
+  RANKS.forEach(function(r){
+    var tot=RS.ranks[r.id].solo+RS.ranks[r.id].shared;
+    var t=document.createElement("button");t.className="rtab"+(r.id===RS.active?" active":"");
+    t.innerHTML=r.name+"<span class='sub2'>"+tot+"/"+r.total+"</span>";
+    t.onclick=(function(rid){return function(){RS.active=rid;saveR();renderRank();};})(r.id);
+    te.appendChild(t);
+  });
+  var rank=RANKS.find(function(r){return r.id===RS.active;});
+  var rd=RS.ranks[RS.active];
+  var tot=rd.solo+rd.shared;var pct=Math.min(100,(tot/rank.total)*100);var rem=Math.max(0,rank.total-tot);
+  var done=tot>=rank.total;var sr=tot>0?(rd.shared/tot):0;
+  var h="";
+  if(done)h+='<div class="cbanner">&#10003; Rank goal reached! '+tot+' missions done.</div>';
+  h+='<div style="margin-bottom:14px;"><div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:6px;"><span style="font-size:14px;font-weight:500;">'+rank.name+'</span><span style="font-size:12px;color:var(--tx2);"><strong style="color:var(--tx);">'+tot+'</strong> / '+rank.total+'</span></div>';
+  h+='<div class="pw"><div class="pf'+(done?" done":"")+'" style="width:'+pct+'%"></div></div>';
+  h+='<div style="display:flex;justify-content:space-between;font-size:11px;color:var(--tx3);"><span>'+pct.toFixed(1)+'%</span><span>'+rem+' to go</span></div></div>';
+  h+='<div class="ctrs"><div class="ctr"><div class="cl">&#128100; Solo</div><div class="cv">'+rd.solo+'</div></div><div class="ctr"><div class="cl">&#128101; Shared</div><div class="cv">'+rd.shared+'</div></div></div>';
+  h+='<div class="bg2"><button class="bp" onclick="logM(&apos;solo&apos;)">+ Log solo</button><button class="bp" onclick="logM(&apos;shared&apos;)">+ Log shared</button></div>';
+  h+='<div class="ur"><button class="bs" onclick="undoL()"'+(rd.history.length===0?" disabled":"")+'>&larr; Undo</button><button class="bs" onclick="resetCur()">&#8635; Reset rank</button></div>';
+  h+='<div class="sc"><div class="sr"><span>Total</span><strong>'+tot+' / '+rank.total+'</strong></div><div class="sr"><span>Solo</span><strong>'+rd.solo+'</strong></div><div class="sr"><span>Shared</span><strong>'+rd.shared+'</strong></div>';
+  if(tot>0)h+='<div class="hr"></div><div class="sr"><span>Sharing rate</span><strong>'+(sr*100).toFixed(0)+'%</strong></div><div style="font-size:11px;color:var(--tx3);text-align:center;margin-top:4px;">~'+rem+' more to next rank</div>';
+  h+='</div><div class="ur" style="margin-top:14px;"><button class="bs" onclick="resetAll()" style="color:var(--dn);border-color:var(--dn);">&#9888; Reset ALL ranks</button></div>';
+  h+='<div class="cred">Rank Guide from <a href="https://www.youtube.com/watch?v=sfwDJTBfLLo" target="_blank" rel="noopener">SC Haulers Video</a></div>';
+  document.getElementById("rcontent").innerHTML=h;
+}
+
+/* ---- DROPDOWNS ---- */
+function buildDDs(){
+  function build(id,items,onSel){
+    var dd=document.getElementById(id+"-dd");dd.innerHTML="";
+    items.forEach(function(item){
+      var d=document.createElement("div");d.className="ddo";d.textContent=item;
+      d.onmousedown=function(){onSel(item);};dd.appendChild(d);
+    });
+  }
+  build("dest",DESTS,function(v){CS.curDest=v;document.getElementById("dest-inp").value=v;closeDD("dest");});
+  build("mat",MATS,function(v){CS.curMat=v;document.getElementById("mat-inp").value=v;closeDD("mat");});
+}
+function openDD(id){document.getElementById(id+"-dd").style.display="block";filterDD(id);}
+function closeDD(id){document.getElementById(id+"-dd").style.display="none";}
+function delayClose(id){setTimeout(function(){closeDD(id);},200);}
+function filterDD(id){
+  var val=document.getElementById(id+"-inp").value.toLowerCase();
+  var dd=document.getElementById(id+"-dd");dd.style.display="block";
+  dd.querySelectorAll(".ddo").forEach(function(o){o.style.display=o.textContent.toLowerCase().indexOf(val)>=0?"":"none";});
+}
+
+/* ---- BOX BUILDER ---- */
+function renderBoxG(){
+  var el=document.getElementById("boxg");el.innerHTML="";
+  BSIZES.forEach(function(s){
+    var b=document.createElement("button");b.className="bxb"+(CS.selSize===s?" sel":"");
+    b.textContent=s+" SCU";
+    b.onclick=(function(sz){return function(){CS.selSize=sz;renderBoxG();};})(s);
+    el.appendChild(b);
+  });
+}
+function changeQty(d){CS.qty=Math.max(1,Math.min(32,(CS.qty||1)+d));document.getElementById("qv").textContent=CS.qty;}
+
+function getCurColor(){
+  // Color = based on number of pending deliveries so far
+  return COLORS[(CS.colorIdx+CS.pendingDeliveries.length)%COLORS.length];
+}
+
+// Add boxes to current delivery preview
+function addBoxesToDelivery(){
+  if(!CS.curDest){alert("Select a destination.");return;}
+  if(!CS.curMat){alert("Select a material.");return;}
+  for(var i=0;i<(CS.qty||1);i++){
+    CS.curBoxes.push({id:"b-"+Date.now()+"-"+Math.random().toString(36).slice(2,5),size:CS.selSize});
+  }
+  renderPal();
+}
+
+function renderPal(){
+  var el=document.getElementById("pal");el.innerHTML="";
+  var color=getCurColor();
+  CS.curBoxes.forEach(function(box){
+    var d=makeDbox(box.id,box.size,color,CS.curDest,CS.curMat,"pending","","");
+    el.appendChild(d);
+  });
+}
+
+// Finalize this delivery and add to pending list
+function addDelivery(){
+  if(!CS.curDest){alert("Select a destination.");return;}
+  if(!CS.curMat){alert("Select a material.");return;}
+  if(!CS.curBoxes.length){alert("Add at least one box.");return;}
+  var color=getCurColor();
+  CS.pendingDeliveries.push({
+    id:"d-"+Date.now(),
+    dest:CS.curDest,mat:CS.curMat,
+    boxes:CS.curBoxes.slice(),
+    color:color,
+    totalScu:CS.curBoxes.reduce(function(s,b){return s+b.size;},0)
+  });
+  // Reset delivery fields
+  CS.curBoxes=[];CS.curDest="";CS.curMat="";
+  document.getElementById("dest-inp").value="";
+  document.getElementById("mat-inp").value="";
+  document.getElementById("pal").innerHTML="";
+  renderPendingDeliveries();
+}
+
+function renderPendingDeliveries(){
+  var el=document.getElementById("pending-deliveries");
+  if(!CS.pendingDeliveries.length){
+    el.innerHTML='<div class="empty" style="padding:8px;">No deliveries added yet.</div>';return;
+  }
+  el.innerHTML="";
+  CS.pendingDeliveries.forEach(function(d,idx){
+    var item=document.createElement("div");item.className="pd-item";item.style.borderLeftColor=d.color;
+    var hdr=document.createElement("div");hdr.className="pd-hdr";
+    var dest=document.createElement("span");dest.className="pd-dest";dest.style.color=d.color;
+    dest.textContent=d.dest.split(" ")[0]+" · "+d.mat+" · "+d.totalScu+" SCU";
+    var del=document.createElement("button");del.className="pd-del";del.innerHTML="&#10005;";
+    del.onclick=(function(i){return function(){CS.pendingDeliveries.splice(i,1);renderPendingDeliveries();};})(idx);
+    hdr.appendChild(dest);hdr.appendChild(del);item.appendChild(hdr);
+    var boxes=document.createElement("div");boxes.className="pd-boxes";
+    d.boxes.forEach(function(b){
+      var chip=document.createElement("span");chip.className="tag";
+      chip.style.background=d.color;chip.style.color="#fff";chip.textContent=b.size+"SCU";
+      boxes.appendChild(chip);
+    });
+    item.appendChild(boxes);el.appendChild(item);
+  });
+}
+
+// Save the whole contract
+function saveContract(){
+  if(!CS.pendingDeliveries.length){alert("Add at least one delivery to this contract.");return;}
+  var name=document.getElementById("contract-name-inp").value.trim()||("Contract "+(CS.contracts.length+1));
+  var color=COLORS[CS.colorIdx%COLORS.length];
+  var contract={id:"c-"+Date.now(),name:name,color:color,deliveries:CS.pendingDeliveries.slice()};
+  CS.contracts.push(contract);
+  CS.colorIdx++;
+  CS.pendingDeliveries=[];CS.curBoxes=[];CS.curDest="";CS.curMat="";
+  document.getElementById("contract-name-inp").value="";
+  document.getElementById("dest-inp").value="";document.getElementById("mat-inp").value="";
+  document.getElementById("pal").innerHTML="";
+  renderPendingDeliveries();
+  saveC();renderCargo();
+}
+
+/* ---- GRID HELPERS ---- */
+function containerScu(armId,pos){return CS.grid[armId][pos].reduce(function(s,b){return s+(b?b.size:0);},0);}
+function totalLoadedScu(){var t=0;SIDES.forEach(function(side){side.arms.forEach(function(arm){POSS.forEach(function(pos){t+=containerScu(arm.id,pos);});});});return t;}
+function findFreeSlot(armId,pos,size){
+  var slots=CS.grid[armId][pos];var needed=Math.ceil(size/8);
+  for(var i=0;i<=SPC-needed;i++){
+    var ok=true;for(var j=0;j<needed;j++){if(slots[i+j]!==null){ok=false;break;}}
+    if(ok)return i;
+  }return -1;
+}
+function placeBox(armId,pos,boxId,size,color,dest,mat,contractId,delivId){
+  var si=findFreeSlot(armId,pos,size);if(si<0)return false;
+  var needed=Math.ceil(size/8);
+  var box={boxId:boxId,size:size,color:color,dest:dest,mat:mat,contractId:contractId,delivId:delivId,startSlot:si,span:needed};
+  for(var j=0;j<needed;j++)CS.grid[armId][pos][si+j]=box;
+  return true;
+}
+function placeBoxAt(armId,pos,slotIdx,boxId,size,color,dest,mat,contractId,delivId){
+  var needed=Math.ceil(size/8);var slots=CS.grid[armId][pos];
+  for(var j=0;j<needed;j++){if(slotIdx+j>=SPC||slots[slotIdx+j]!==null)return false;}
+  var box={boxId:boxId,size:size,color:color,dest:dest,mat:mat,contractId:contractId,delivId:delivId,startSlot:slotIdx,span:needed};
+  for(var j=0;j<needed;j++)slots[slotIdx+j]=box;
+  return true;
+}
+function removeBox(armId,pos,boxId){for(var i=0;i<SPC;i++){if(CS.grid[armId][pos][i]&&CS.grid[armId][pos][i].boxId===boxId)CS.grid[armId][pos][i]=null;}}
+function removeBoxGlobal(boxId){SIDES.forEach(function(side){side.arms.forEach(function(arm){POSS.forEach(function(pos){removeBox(arm.id,pos,boxId);});});});}
+
+function handleDrop(e,armId,pos,slotIdx){
+  e.preventDefault();e.stopPropagation();
+  var boxId=e.dataTransfer.getData("boxId");
+  var size=parseInt(e.dataTransfer.getData("size"));
+  var isPending=e.dataTransfer.getData("isPending");
+  var color=e.dataTransfer.getData("color");
+  var dest=e.dataTransfer.getData("dest");
+  var mat=e.dataTransfer.getData("mat");
+  var cid=e.dataTransfer.getData("contractId");
+  var did=e.dataTransfer.getData("delivId");
+  var fromArm=e.dataTransfer.getData("fromArm");
+  var fromPos=e.dataTransfer.getData("fromPos");
+  if(containerScu(armId,pos)+size>32){alert("Not enough space in this container.");return;}
+  if(isPending!=="placed"&&fromArm&&fromPos){removeBox(fromArm,fromPos,boxId);}
+  else if(isPending==="pending"){
+    // find and remove from pending deliveries
+    CS.pendingDeliveries.forEach(function(d){d.boxes=d.boxes.filter(function(b){return b.id!==boxId;});});
+    // clean empty deliveries
+    CS.pendingDeliveries=CS.pendingDeliveries.filter(function(d){return d.boxes.length>0;});
+    renderPendingDeliveries();
+  } else if(isPending==="saved"){
+    // from contract list unplaced - just place it
+  } else if(fromArm&&fromPos){
+    removeBox(fromArm,fromPos,boxId);
+  }
+  var ok=slotIdx>=0?placeBoxAt(armId,pos,slotIdx,boxId,size,color,dest,mat,cid,did):placeBox(armId,pos,boxId,size,color,dest,mat,cid,did);
+  if(!ok){alert("Box does not fit at this position.");return;}
+  saveC();renderPal();renderCargo();
+}
+
+function makeDbox(boxId,size,color,dest,mat,isPending,armId,pos,cid,did){
+  var d=document.createElement("div");d.className="dbox";d.style.background=color;d.draggable=true;
+  d.innerHTML=size+'<span class="dscu">SCU</span>';
+  d.ondragstart=function(e){
+    e.dataTransfer.setData("boxId",boxId);e.dataTransfer.setData("size",String(size));
+    e.dataTransfer.setData("isPending",isPending);e.dataTransfer.setData("color",color);
+    e.dataTransfer.setData("dest",dest);e.dataTransfer.setData("mat",mat);
+    e.dataTransfer.setData("contractId",cid||"");e.dataTransfer.setData("delivId",did||"");
+    e.dataTransfer.setData("fromArm",armId||"");e.dataTransfer.setData("fromPos",pos||"");
+  };
+  return d;
+}
+
+/* ---- SPINDLE ---- */
+function renderSpindle(){
+  var outer=document.getElementById("spindle-outer");outer.innerHTML="";
+  SIDES.forEach(function(side){
+    var block=document.createElement("div");block.className="side-block";
+    var st=document.createElement("div");st.className="side-title";st.textContent=side.name;block.appendChild(st);
+    side.arms.forEach(function(arm){
+      var sec=document.createElement("div");sec.className="arm-section";
+      var lbl=document.createElement("div");lbl.className="arm-label";lbl.textContent=arm.name;sec.appendChild(lbl);
+      // pos legend
+      var leg=document.createElement("div");leg.style.cssText="display:flex;gap:4px;margin-bottom:3px;";
+      POSS.forEach(function(pos){var pl=document.createElement("div");pl.style.cssText="flex:1;font-size:8px;color:var(--tx3);text-align:center;";pl.textContent=PNAMES[pos];leg.appendChild(pl);});
+      sec.appendChild(leg);
+      var row=document.createElement("div");row.className="arm-row";
+      POSS.forEach(function(pos){row.appendChild(makeCard(arm.id,pos));});
+      sec.appendChild(row);block.appendChild(sec);
+    });
+    outer.appendChild(block);
+  });
+  var tot=totalLoadedScu();var pct=Math.min(100,(tot/512)*100);
+  document.getElementById("cap-fill").style.width=pct+"%";
+  document.getElementById("cap-fill").style.background=pct>90?"var(--dn)":pct>70?"var(--warn)":"var(--ac)";
+  document.getElementById("cap-txt").textContent=tot+" / 512 SCU";
+}
+
+function makeCard(armId,pos){
+  var used=containerScu(armId,pos);var pct=Math.min(100,(used/32)*100);var full=used>=32;
+  var slots=CS.grid[armId][pos];
+  var card=document.createElement("div");card.className="container-card"+(full?" full":"");
+  // Drop on card header = auto slot
+  card.ondragover=function(e){e.preventDefault();card.classList.add("drag-over");};
+  card.ondragleave=function(e){if(!card.contains(e.relatedTarget))card.classList.remove("drag-over");};
+  card.ondrop=function(e){card.classList.remove("drag-over");handleDrop(e,armId,pos,-1);};
+  var hdr=document.createElement("div");hdr.className="cc-hdr";
+  hdr.innerHTML='<span class="cc-pos">'+pos+'</span><span style="font-size:8px;font-weight:600;color:'+(full?"var(--ok)":"var(--tx2)")+'">'+used+'/32</span>';
+  card.appendChild(hdr);
+  var bar=document.createElement("div");bar.className="cc-bar";
+  bar.innerHTML='<div class="cc-bar-f" style="width:'+pct+'%;background:'+(full?"var(--ok)":"var(--ac)")+'"></div>';
+  card.appendChild(bar);
+  var grid=document.createElement("div");grid.className="cc-grid";
+  var rendered=new Array(SPC).fill(false);
+  for(var si=0;si<SPC;si++){
+    if(rendered[si])continue;
+    var slotEl=document.createElement("div");var box=slots[si];
+    if(box){
+      for(var k=si;k<si+box.span&&k<SPC;k++)rendered[k]=true;
+      slotEl.className="grid-slot has-box";
+      slotEl.style.cssText="height:"+(box.span*13+(box.span-1)*2)+"px;background:"+box.color+";border-color:rgba(255,255,255,0.25);";
+      var shortDest=box.dest.split(" ")[0];
+      slotEl.innerHTML='<span class="slot-label">'+box.size+'SCU '+box.mat+' → '+shortDest+'</span>';
+      slotEl.draggable=true;
+      slotEl.onmouseenter=(function(bx,aId,p){return function(e){showTT(e,bx);};})(box,armId,pos);
+      slotEl.onmouseleave=hideTT;slotEl.onmousemove=moveTT;
+      slotEl.ondragstart=(function(bx,aId,p){return function(ev){
+        ev.dataTransfer.setData("boxId",bx.boxId);ev.dataTransfer.setData("size",String(bx.size));
+        ev.dataTransfer.setData("isPending","placed");ev.dataTransfer.setData("color",bx.color);
+        ev.dataTransfer.setData("dest",bx.dest);ev.dataTransfer.setData("mat",bx.mat);
+        ev.dataTransfer.setData("contractId",bx.contractId||"");ev.dataTransfer.setData("delivId",bx.delivId||"");
+        ev.dataTransfer.setData("fromArm",aId);ev.dataTransfer.setData("fromPos",p);
+      };})(box,armId,pos);
+      slotEl.onclick=(function(bx,aId,p){return function(){
+        if(confirm("Remove "+bx.size+"SCU "+bx.mat+" from "+aId+"-"+p+"?")){removeBox(aId,p,bx.boxId);saveC();renderCargo();}
+      };})(box,armId,pos);
+    } else {
+      rendered[si]=true;
+      slotEl.className="grid-slot";
+      slotEl.innerHTML='<span class="slot-label" style="color:var(--tx3);">8SCU</span>';
+      slotEl.ondragover=function(e){e.preventDefault();e.stopPropagation();slotEl.classList.add("drop-target");};
+      slotEl.ondragleave=function(){slotEl.classList.remove("drop-target");};
+      slotEl.ondrop=(function(aId,p,sIdx){return function(e){slotEl.classList.remove("drop-target");handleDrop(e,aId,p,sIdx);};})(armId,pos,si);
+    }
+    grid.appendChild(slotEl);
+  }
+  card.appendChild(grid);return card;
+}
+
+/* ---- TOOLTIP ---- */
+var ttEl=document.getElementById("tt");
+function showTT(e,box){
+  // Find contract name
+  var cname="";
+  CS.contracts.forEach(function(c){if(c.id===box.contractId)cname=c.name;});
+  ttEl.innerHTML='<div class="tt-row"><strong>'+box.size+' SCU</strong></div>'+
+    '<div class="tt-row">Material: <strong>'+box.mat+'</strong></div>'+
+    '<div class="tt-row">Destination: <strong>'+box.dest+'</strong></div>'+
+    (cname?'<div class="tt-row">Contract: <strong>'+cname+'</strong></div>':'');
+  ttEl.style.display="block";moveTT(e);
+}
+function hideTT(){ttEl.style.display="none";}
+function moveTT(e){ttEl.style.left=(e.clientX+14)+"px";ttEl.style.top=(e.clientY-10)+"px";}
+
+/* ---- CONTRACT LIST ---- */
+function renderCList(){
+  var el=document.getElementById("clist");
+  if(!CS.contracts.length){el.innerHTML='<div class="empty">No contracts yet.</div>';return;}
+  el.innerHTML="";
+  CS.contracts.forEach(function(c){
+    // Find all placed box IDs for this contract
+    var placedIds=[];
+    SIDES.forEach(function(side){side.arms.forEach(function(arm){POSS.forEach(function(pos){
+      CS.grid[arm.id][pos].forEach(function(b){if(b&&b.contractId===c.id)placedIds.push(b.boxId);});
+    });});});
+    var allBoxIds=[];c.deliveries.forEach(function(d){d.boxes.forEach(function(b){allBoxIds.push(b.id);});});
+    var totalBoxes=allBoxIds.length;
+    var placed=placedIds.filter(function(v,i,a){return a.indexOf(v)===i;}).length;
+
+    var item=document.createElement("div");item.className="ci";
+    var inner=document.createElement("div");inner.className="ci-inner";inner.style.borderLeftColor=c.color;
+    var hdr=document.createElement("div");hdr.className="cih";
+    var nm=document.createElement("span");nm.className="cin";nm.style.color=c.color;nm.textContent=c.name;
+    var del=document.createElement("button");del.className="cid";del.innerHTML="&#10005;";
+    del.onclick=(function(cid){return function(){
+      if(!confirm("Remove contract and all its placed boxes?"))return;
+      var con=CS.contracts.find(function(x){return x.id===cid;});
+      if(con)con.deliveries.forEach(function(d){d.boxes.forEach(function(b){removeBoxGlobal(b.id);});});
+      CS.contracts=CS.contracts.filter(function(x){return x.id!==cid;});
+      saveC();renderCargo();
+    };})(c.id);
+    hdr.appendChild(nm);hdr.appendChild(del);inner.appendChild(hdr);
+    var det=document.createElement("div");det.className="cdet";det.textContent=placed+"/"+totalBoxes+" boxes placed";inner.appendChild(det);
+
+    // Per-delivery rows
+    c.deliveries.forEach(function(d){
+      var drow=document.createElement("div");drow.className="cdest-row";
+      var dlbl=document.createElement("div");dlbl.className="cdest-lbl";
+      dlbl.innerHTML='<span style="color:'+d.color+';">&#9632;</span> '+d.dest.split(" ")[0]+" · "+d.mat+" · "+d.totalScu+" SCU";
+      drow.appendChild(dlbl);
+      // Unplaced boxes for this delivery
+      var unplaced=d.boxes.filter(function(b){return placedIds.indexOf(b.id)<0;});
+      if(unplaced.length){
+        var br=document.createElement("div");br.className="cboxes";
+        unplaced.forEach(function(b){
+          var db=makeDbox(b.id,b.size,d.color,d.dest,d.mat,"saved","","",c.id,d.id);
+          br.appendChild(db);
+        });
+        drow.appendChild(br);
+      }
+      inner.appendChild(drow);
+    });
+    item.appendChild(inner);el.appendChild(item);
+  });
+}
+
+/* ---- DEST SUMMARY ---- */
+function renderDestSum(){
+  var el=document.getElementById("dest-summary");el.innerHTML="";
+  var map={};
+  SIDES.forEach(function(side){side.arms.forEach(function(arm){POSS.forEach(function(pos){
+    var seen=[];
+    CS.grid[arm.id][pos].forEach(function(b){
+      if(!b||seen.indexOf(b.boxId)>=0)return;seen.push(b.boxId);
+      if(!map[b.dest])map[b.dest]={mats:{},total:0};
+      if(!map[b.dest].mats[b.mat])map[b.dest].mats[b.mat]=0;
+      map[b.dest].mats[b.mat]+=b.size;map[b.dest].total+=b.size;
+    });
+  });});});
+  var keys=Object.keys(map);
+  if(!keys.length){el.innerHTML='<div class="empty">No cargo placed yet</div>';return;}
+  keys.forEach(function(dest){
+    var info=map[dest];
+    var card=document.createElement("div");card.className="dcard";
+    var nm=document.createElement("div");nm.className="dname";nm.textContent=dest+" · "+info.total+" SCU";card.appendChild(nm);
+    var mats=document.createElement("div");mats.className="dmats";mats.textContent=Object.entries(info.mats).map(function(e){return e[0]+": "+e[1]+" SCU";}).join(" · ");card.appendChild(mats);
+    var btn=document.createElement("button");btn.className="ddeliv";btn.textContent="&#10003; Delivered to "+dest.split(" ")[0];
+    btn.onclick=(function(d){return function(){
+      if(!confirm("Mark "+d+" as delivered? Clears all boxes and contracts for this destination."))return;
+      SIDES.forEach(function(side){side.arms.forEach(function(arm){POSS.forEach(function(pos){
+        for(var i=0;i<SPC;i++){if(CS.grid[arm.id][pos][i]&&CS.grid[arm.id][pos][i].dest===d)CS.grid[arm.id][pos][i]=null;}
+      });});});
+      // Remove deliveries from contracts; remove empty contracts
+      CS.contracts.forEach(function(c){c.deliveries=c.deliveries.filter(function(dv){return dv.dest!==d;});});
+      CS.contracts=CS.contracts.filter(function(c){return c.deliveries.length>0;});
+      saveC();renderCargo();
+    };})(dest);
+    card.appendChild(btn);el.appendChild(card);
+  });
+}
+
+/* ---- MASTER ---- */
+function renderCargo(){renderSpindle();renderCList();renderDestSum();renderBoxG();renderPal();renderPendingDeliveries();}
+loadAll();buildDDs();renderRank();
+</script>
+</body>
+</html>
